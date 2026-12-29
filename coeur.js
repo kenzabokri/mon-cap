@@ -76,8 +76,19 @@ const DURS=["mal","stress","fatigue"];
 const joursDurs=(S,auj)=>{let n=0;for(let i=0;i<7;i++)if(["mal","stress"].includes(voir(S,plusJ(auj,-i)).humeur?.h))n++;return n};
 
 /* ---- mon PFE, en petites étapes ---- */
-const pfeListe=S=>S.pfe.parties.flatMap(p=>p.e.map(x=>({id:x.id,nom:x.nom,fait:x.fait,fd:x.fd,pid:p.id,partie:p.nom})));
+const pfeListe=S=>S.pfe.parties.flatMap(p=>p.e.map(x=>({id:x.id,nom:x.nom,fait:x.fait,fd:x.fd,pid:p.id,partie:p.nom,a:p.a||""})));
 const pfeSuite=S=>{const l=pfeListe(S).filter(x=>!x.fait);return l.find(x=>x.id===S.pfe.choix)||l[0]||null};
+/* Les parties commencées et pas finies */
+const pfeEnCours=(S,auj)=>S.pfe.parties.filter(p=>p.de&&p.de<=auj&&p.e.some(x=>!x.fait));
+/* Lit un plan collé. « # Partie (14/12/2026 au 15/01/2027) », puis « - étape » ou « [x] étape déjà faite » */
+function lirePlan(texte){
+ const L=String(texte).slice(0,40000).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),diese=L.some(x=>/^#/.test(x)),puce=/^(?:\[( |x|X)?\]|[-•*–])\s*(?:\[( |x|X)?\]\s*)?/,parties=[];let date="";
+ const jma=s=>{const m=/^(\d{1,2})\/(\d{1,2})\/(20\d\d)$/.exec(s);if(!m)return"";const d=new Date(+m[3],m[2]-1,+m[1],12);return d.getMonth()===m[2]-1?iso(d):""};
+ for(const x of L){const so=/^#*\s*soutenance\s*:\s*(\S+)$/i.exec(x);if(so&&jma(so[1])){date=jma(so[1]);continue}
+  const estTitre=diese?/^#/.test(x):!puce.test(x);
+  if(estTitre){let nom=x.replace(/^#+\s*/,""),de="",a="";const m=/\s*\((\S+)\s*(?:au|à|-|>)\s*(\S+)\)\s*$/.exec(nom);if(m&&jma(m[1])&&jma(m[2])&&jma(m[1])<=jma(m[2])){de=jma(m[1]);a=jma(m[2]);nom=nom.slice(0,m.index)}nom=nom.trim().slice(0,80);if(nom&&parties.length<40)parties.push({nom,de,a,e:[]});continue}
+  const p=parties[parties.length-1];if(!p||p.e.length>=60)continue;const m=puce.exec(x),nom=x.slice(m?m[0].length:0).trim().slice(0,140);if(nom)p.e.push({nom,fait:m&&/x/i.test((m[1]||"")+(m[2]||""))?1:0})}
+ return{date,parties:parties.filter(p=>p.e.length)}}
 /* Rythme : combien d'étapes par semaine pour finir une semaine avant la soutenance */
 function pfeCompte(S,auj){const l=pfeListe(S),faits=l.filter(x=>x.fait).length,j=S.pfe.date?ecart(auj,S.pfe.date):null,reste=l.length-faits;return{n:l.length,faits,reste,jours:j,semaines:j==null?null:Math.floor((j-7)/7),parSem:j==null||j<14||!reste?null:Math.ceil(reste/Math.floor((j-7)/7))}}
 /* Coche une étape ; l'habitude « PFE » du jour se coche avec elle. Rend vrai si l'habitude vient d'être cochée. */
@@ -157,4 +168,4 @@ function rappels(S,mots,maintenant,web){
  if(S.focus?.fin)mets(S.focus.fin,{type:"focus",canal:"stage",ecran:"stage",titre:"25 minutes sans téléphone, bravo !",texte:"Prends 5 minutes de pause : lève-toi, bois un verre d'eau."});
  items.sort((a,b)=>a.t-b.t);
  return{items,faits,eau:{date:auj,bus:voir(S,auj).eau,but:R.eau.but},stage:{actif:R.stage.actif,jours:R.stage.j,plages:R.stage.plages,seuil:R.stage.seuil,pauses:R.stage.pauses,exclues:R.stage.exclues,messages:mots.stage}}}
-if(typeof module!=="undefined")module.exports={iso,dt,plusJ,ecart,prieres,neuf,jour,duJour,cloturer,oublis,aRattraper,cocher,appliquer,kmJour,kmTotal,position,tampons,serie,comprendre,rappels,ROUTE,TRAJETS,TOUR,enRegles,part,joursDurs,pfeSuite,pfeCompte,cocherPas,dimancheDe,bilan,proposer};
+if(typeof module!=="undefined")module.exports={iso,dt,plusJ,ecart,prieres,neuf,jour,duJour,cloturer,oublis,aRattraper,cocher,appliquer,kmJour,kmTotal,position,tampons,serie,comprendre,rappels,ROUTE,TRAJETS,TOUR,enRegles,part,joursDurs,pfeSuite,pfeCompte,pfeEnCours,lirePlan,cocherPas,dimancheDe,bilan,proposer};
