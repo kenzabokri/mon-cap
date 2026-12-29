@@ -17,9 +17,8 @@ label.ch{display:block;margin-top:1rem}label.ch>span{display:block;font-weight:6
 .bloc{background:var(--carte);border-radius:1.15rem;padding:1rem 1.05rem;margin-top:.9rem}.bloc>h2:first-child{margin-top:0}.bloc.co{box-shadow:inset 0 0 0 2px var(--mer)}.bloc.ro,.bloc.so{background:var(--merc)}.bloc.ro .b2,.bloc.so .b2{background:var(--carte)}
 .tete{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}.tete .date{color:var(--doux);font-weight:600}
 .pc{font-size:1.75rem;color:var(--mer);white-space:nowrap}
-/* route du haut */
-.vol{display:block;width:100%;text-align:left;margin-top:.9rem}.vol .piste{position:relative;height:1.7rem;margin:.1rem .5rem}.vol .piste:before,.vol .piste i{content:"";position:absolute;left:0;top:50%;height:3px;border-radius:3px;margin-top:-1.5px}.vol .piste:before{right:0;background:repeating-linear-gradient(90deg,var(--trait) 0 7px,transparent 7px 13px)}.vol .piste i{background:var(--fort)}.vol .piste svg{position:absolute;top:50%;width:1.6rem;height:1.6rem;margin:-.8rem 0 0 -.8rem;fill:var(--mer);transition:left .6s}
-.vol .v{display:flex;justify-content:space-between;font-weight:700}.vol .p{display:block}
+/* barre d'avancée */
+.jauge{height:.8rem;margin-top:.9rem;border-radius:1rem;background:var(--carte);overflow:hidden}.jauge i{display:block;height:100%;border-radius:1rem;background:var(--fort);transition:width .5s}
 /* arc du soleil */
 .arc{display:block;width:100%;height:auto;overflow:visible}.arc text{font:700 12.5px Figtree,sans-serif;fill:var(--encre);text-anchor:middle}.arc text.h{font-weight:500;fill:var(--doux);font-variant-numeric:tabular-nums}.arc .pt{cursor:pointer}.arc .rond{fill:var(--carte);stroke:var(--mer);stroke-width:2.5}.arc .ok .rond{fill:var(--fort);stroke:var(--fort)}.arc .ok path{stroke:var(--surfort)}.arc .passe:not(.ok) .rond{stroke-dasharray:4 3.5}.arc .ligne{fill:none;stroke:var(--trait);stroke-width:3;stroke-linecap:round}.arc .fait{stroke:var(--fort)}.arc .sol{stroke:var(--trait);stroke-width:1.5}
 /* ligne du jour */

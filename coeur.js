@@ -25,9 +25,9 @@ function prieres(S,date){
 /* ---- état ---- */
 const neuf=(auj,ts)=>({v:1,debut:auj,debutTs:ts,nom:"",pret:false,reves:["Faire le tour du monde","Travailler et vivre en Espagne"],
  hab:[["lit","Faire mon lit","07:30"],["dentsm","Me brosser les dents, matin","07:45"],["pfe","Avancer sur mon stage PFE","08:15",[1,2,3,4,5]],["espagnol","Étudier l'espagnol","18:30"],["dentss","Me brosser les dents, soir","22:00"]].map(([id,nom,h,j])=>({id,nom,h,j:j||[0,1,2,3,4,5,6],rap:true,de:auj,fin:null})),
- taches:[],jours:{},regles:[],rattrape:{},
+ taches:[],jours:{},regles:[],rattrape:{},pfe:{date:"",choix:"",parties:[]},
  etapes:["Atteindre le niveau B1 en espagnol","Terminer mon stage PFE","Avoir mon diplôme","Atteindre le niveau B2 en espagnol","Écrire mon CV en espagnol","Mettre mon profil LinkedIn en espagnol","Passer un examen officiel (DELE ou SIELE)","Envoyer 10 candidatures en Espagne","Passer un entretien en espagnol","Préparer les papiers et le visa","Faire ma valise"].map((nom,i)=>({id:"e"+i,nom,fait:0})),
- regl:{ville:"Tunis",ajust:{},rapP:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1},prieres:true,relance:true,matin:"07:15",soir:"21:30",eau:{actif:true,but:8,de:"09:00",a:"21:00",pas:120},jeune:false,stage:{actif:true,j:[1,2,3,4,5],plages:[["08:00","12:00"],["14:00","17:00"]],seuil:15,pas:60,pauses:[],exclues:[]}}});
+ regl:{ville:"Tunis",ajust:{},rapP:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1},prieres:true,relance:true,matin:"07:15",soir:"21:30",dimanche:"18:00",eau:{actif:true,but:8,de:"09:00",a:"21:00",pas:120},jeune:false,stage:{actif:true,j:[1,2,3,4,5],plages:[["08:00","12:00"],["14:00","17:00"]],seuil:15,pas:60,pauses:[],exclues:[]}}});
 const jour=(S,d)=>S.jours[d]||(S.jours[d]={f:{},eau:0});
 const vide={f:{},eau:0},voir=(S,d)=>S.jours[d]||vide;
 const enRegles=(S,d,auj)=>S.regles.some(r=>d>=r.d&&(r.f?d<=r.f:d<=auj||ecart(auj,d)<21)),reglesEnCours=S=>S.regles.find(r=>!r.f);
@@ -57,6 +57,7 @@ function kmJour(S,d,auj){
  const J=S.jours[d];let k=0;const l=duJour(S,d,auj);
  for(const o of l)if(o.type!=="t"&&o.fait)k+=KM[o.type];
  for(const t of S.taches)if(t.fait&&t.fd===d)k+=KM.t;
+ for(const p of S.pfe.parties)for(const x of p.e)if(x.fait&&x.fd===d)k+=KM.t;
  if(J){if(S.regl.eau.actif&&J.eau>=S.regl.eau.but)k+=KM.eau;if(J.humeur)k+=KM.humeur}
  if(S.regl.prieres&&enRegles(S,d,auj)&&J)k+=5*KM.p;
  if(l.length>2&&l.every(o=>o.fait))k+=KM.plein;return k}
@@ -73,6 +74,32 @@ function serie(S,id,auj){const h=S.hab.find(h=>h.id===id);if(!h)return 0;let n=0
 const part=(S,d,auj)=>{const l=duJour(S,d,auj).filter(o=>!o.retard);return l.length?l.filter(o=>o.fait).length/l.length:null};
 const DURS=["mal","stress","fatigue"];
 const joursDurs=(S,auj)=>{let n=0;for(let i=0;i<7;i++)if(["mal","stress"].includes(voir(S,plusJ(auj,-i)).humeur?.h))n++;return n};
+
+/* ---- mon PFE, en petites étapes ---- */
+const pfeListe=S=>S.pfe.parties.flatMap(p=>p.e.map(x=>({id:x.id,nom:x.nom,fait:x.fait,fd:x.fd,pid:p.id,partie:p.nom})));
+const pfeSuite=S=>{const l=pfeListe(S).filter(x=>!x.fait);return l.find(x=>x.id===S.pfe.choix)||l[0]||null};
+/* Rythme : combien d'étapes par semaine pour finir une semaine avant la soutenance */
+function pfeCompte(S,auj){const l=pfeListe(S),faits=l.filter(x=>x.fait).length,j=S.pfe.date?ecart(auj,S.pfe.date):null,reste=l.length-faits;return{n:l.length,faits,reste,jours:j,semaines:j==null?null:Math.floor((j-7)/7),parSem:j==null||j<14||!reste?null:Math.ceil(reste/Math.floor((j-7)/7))}}
+/* Coche une étape ; l'habitude « PFE » du jour se coche avec elle. Rend vrai si l'habitude vient d'être cochée. */
+function cocherPas(S,id,oui,ts,auj){for(const p of S.pfe.parties){const x=p.e.find(x=>x.id===id);if(!x)continue;x.fait=oui?ts:0;x.fd=oui?auj:null;const ref="h:pfe@"+auj;if(oui&&habDu(S,auj).some(h=>h.id==="pfe")&&!voir(S,auj).f[ref]){cocher(S,ref,true,ts,auj);return true}return false}return false}
+
+/* ---- bilan de la semaine, du lundi au dimanche ---- */
+const dimancheDe=d=>plusJ(d,(7-dt(d).getDay())%7);
+function bilan(S,fin,auj){
+ const jours=Array.from({length:7},(_,i)=>plusJ(fin,i-6)),vus=jours.filter(d=>d>=S.debut&&d<=auj),M={},dans=x=>x.fait&&x.fd>=jours[0]&&x.fd<=fin;let km=0,eau=0;
+ for(const d of vus){km+=kmJour(S,d,auj);if(S.regl.eau.actif&&voir(S,d).eau>=S.regl.eau.but)eau++;
+  for(const o of duJour(S,d,auj)){if(o.type==="t"||!o.fait&&(d===auj||avantDebut(S,o,d)))continue;const c=o.ref.split("@")[0],m=M[c]=M[c]||{cle:c,type:o.type,nom:o.nom,fait:0,total:0,min:[]},ts=voir(S,d).f[o.ref];m.total++;if(o.fait){m.fait++;const x=new Date(ts);if(ts>1&&iso(x)===d)m.min.push(x.getHours()*60+x.getMinutes())}}}
+ const l=Object.values(M),fait=l.reduce((a,m)=>a+m.fait,0),total=l.reduce((a,m)=>a+m.total,0);
+ return{jours,nb:vus.length,km,eau,fait,total,pct:total?Math.round(fait/total*100):null,taches:S.taches.filter(dans).length,pas:pfeListe(S).filter(dans).length,humeurs:jours.map(d=>voir(S,d).humeur?.h||""),
+  reussi:l.filter(m=>m.total>=2&&m.fait/m.total>=.8).sort((a,b)=>b.fait/b.total-a.fait/a.total||b.fait-a.fait).slice(0,4),oublie:l.filter(m=>m.total-m.fait>=2).sort((a,b)=>(b.total-b.fait)-(a.total-a.fait)||a.fait/a.total-b.fait/b.total).slice(0,3)}}
+/* Un seul petit changement, choisi d'après ce qui est le plus oublié */
+function proposer(S,b){
+ if(b.nb<3)return null;
+ for(const m of b.oublie){if(m.type!=="h"||m.fait/m.total>.67)continue;const h=S.hab.find(h=>"h:"+h.id===m.cle&&!h.fin);if(!h)continue;
+  if(h.h&&!h.rap)return{t:"rap",id:h.id,nom:h.nom,h:h.h};
+  const l=[...m.min].sort((x,y)=>x-y),med=l.length>=2?Math.round(l[l.length>>1]/15)*15:null,de=h.h?h.h.split(":")[0]*60+ +h.h.split(":")[1]:null;if(de==null&&med==null)continue;
+  const vrai=med!=null&&(de==null||Math.abs(med-de)>=30),a=Math.max(300,Math.min(1410,vrai?med:de>=1260?de-60:de+60));if(a===de)continue;return{t:"heure",id:h.id,nom:h.nom,de:h.h,a:p2(a/60|0)+":"+p2(a%60),vrai}}
+ const p=b.oublie.find(m=>m.type==="p");if(!p)return null;const k=p.cle.slice(2);return{t:S.regl.rapP[k]?"conseil":"rapP",id:k,nom:p.nom}}
 
 /* ---- « jeudi je dois… » ---- */
 const sansAcc=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’`]/g,"'");
@@ -106,7 +133,7 @@ function rappels(S,mots,maintenant,web){
  const auj=iso(new Date(maintenant)),R=S.regl,items=[],faits=[],mets=(t,o)=>{if(t>maintenant-(web?18e4:0))items.push({t,...o})},jn=d=>ecart("2026-01-01",d),qui=S.nom?" "+S.nom:"";
  for(const o of duJour(S,auj,auj))if(o.fait)faits.push(o.ref);
  for(const t of S.taches)if(t.fait&&!faits.includes("t:"+t.id)&&t.d>=auj)faits.push("t:"+t.id);
- const suite=serie(S,"espagnol",auj);
+ const suite=serie(S,"espagnol",auj),pas=pfeSuite(S),txPas=pas?`Prochaine étape : ${pas.nom}.`:"";
  for(let i=0;i<21;i++){
   const d=plusJ(auj,i),J=voir(S,d),liste=duJour(S,d,auj),p=prieres(S,d),n=jn(d),regles=enRegles(S,d,auj),jeune=R.jeune&&!regles;
   if(R.matin&&!J.humeur)mets(aHeure(d,R.matin),{type:"matin",canal:"jour",ecran:"humeur",prive:true,titre:`Bonjour${qui} ! Comment tu te sens ?`,texte:choisir(mots.matin,n)});
@@ -115,18 +142,19 @@ function rappels(S,mots,maintenant,web){
     mets(t,{...b,titre:`C'est l'heure ${/^[AI]/.test(o.nom)?"d'":"de "}${o.nom}`,texte:`Il est ${o.h}. Coche quand tu as prié.`});
     if(R.relance){const suivante={fajr:"lever",dhuhr:"asr",asr:"maghrib",maghrib:"isha"}[k],t2=suivante?aHeure(d,p[suivante])-30*6e4:t+90*6e4;if(t2>t+20*6e4)mets(t2,{...b,titre:suivante?`Il reste 30 min pour ${o.nom}`:"Pense à Isha avant de dormir",texte:choisir(mots.priere,n+k.length)})}}
    if(o.type==="h"){const id=o.ref.slice(2).split("@")[0],h=S.hab.find(x=>x.id===id);if(!h?.rap||!h.h)continue;const esp=id==="espagnol",b={type:"tache",ref:o.ref,canal:"tache",ecran:"jour"},t=aHeure(d,h.h);
-    mets(t,{...b,titre:o.nom,texte:esp?(i===0&&suite>1?`${suite} jours de suite : continue ! `:"")+choisir(mots.espagnol,n):choisir(mots.tache,n+id.length)});
+    mets(t,{...b,titre:o.nom,texte:esp?(i===0&&suite>1?`${suite} jours de suite : continue ! `:"")+choisir(mots.espagnol,n):id==="pfe"&&txPas||choisir(mots.tache,n+id.length)});
     if(R.relance)mets(t+60*6e4,{...b,titre:`N'oublie pas : ${o.nom}`,texte:esp?choisir(mots.espagnol,n+3):choisir(mots.relance,n+id.length)})}
    if(o.type==="t"&&!o.retard){const x=S.taches.find(x=>"t:"+x.id===o.ref);if(x.rap===false)continue;const b={type:"tache",ref:o.ref,canal:"tache",ecran:"jour",important:true};
     if(x.h){const t=aHeure(d,x.h);if(x.av)mets(t-x.av*6e4,{...b,titre:o.nom,texte:x.av>=1440?`C'est demain à ${x.h}.`:`C'est à ${x.h}.`});mets(t,{...b,titre:o.nom,texte:"C'est l'heure."});if(R.relance)mets(t+60*6e4,{...b,titre:`N'oublie pas : ${o.nom}`,texte:choisir(mots.relance,n)})}
     else{mets(aHeure(d,"09:00"),{...b,titre:o.nom,texte:"C'est prévu aujourd'hui."});if(R.relance)mets(aHeure(d,"17:30"),{...b,titre:`N'oublie pas : ${o.nom}`,texte:choisir(mots.relance,n)})}}}
   /* rappel de la veille pour une tâche d'un jour plus lointain que la fenêtre : inutile, la liste se refait à chaque ouverture */
   if(R.eau.actif){const E=R.eau,b={type:"eau",date:d,canal:"eau",ecran:"eau",titre:"Un verre d'eau ?"};if(!(i===0&&J.eau>=E.but)){if(jeune)for(let t=aHeure(d,p.maghrib)+20*6e4;t<=aHeure(d,"23:30");t+=45*6e4)mets(t,b);else for(let t=aHeure(d,E.de);t<=aHeure(d,E.a);t+=Math.max(30,E.pas)*6e4)mets(t,b)}}
+  if(R.dimanche&&dt(d).getDay()===0&&ecart(S.debut,d)>=2)mets(aHeure(d,R.dimanche),{type:"semaine",canal:"jour",ecran:"bilan",titre:"Ton bilan de la semaine est prêt",texte:"Regarde ce que tu as réussi, et un petit changement pour la semaine prochaine."});
   if(R.soir){const ts=aHeure(d,R.soir);mets(ts,{type:"bilan",canal:"jour",ecran:"jour",liste:liste.filter(o=>!o.fait&&(o.type!=="p"||aHeure(d,o.h)<ts)).slice(0,30).map(o=>({ref:o.ref,nom:o.nom})),bravo:choisir(mots.bravo,n)})}
   /* Une page web ne peut pas mesurer le temps de téléphone : rappels réguliers pendant le stage */
-  const G=R.stage;if(web&&G.actif&&G.j.includes(dt(d).getDay())&&!G.pauses.includes(d))for(const[a,b]of G.plages){const t0=aHeure(d,a),t1=aHeure(d,b);let k=0;for(let t=t0;t<t1-10*6e4;t+=Math.max(15,G.pas)*6e4,k++)if(!(S.focus?.fin>t&&t>S.focus.fin-26*6e4))mets(t,{type:"stage",canal:"stage",ecran:"stage",titre:k?"Tu es sur ton téléphone ?":"C'est l'heure du stage",texte:choisir(mots.stage,n+k)})}
+  const G=R.stage;if(web&&G.actif&&G.j.includes(dt(d).getDay())&&!G.pauses.includes(d))for(const[ip,[a,b]]of G.plages.entries()){const t0=aHeure(d,a),t1=aHeure(d,b);let k=0;for(let t=t0;t<t1-10*6e4;t+=Math.max(15,G.pas)*6e4,k++)if(!(S.focus?.fin>t&&t>S.focus.fin-26*6e4))mets(t,{type:"stage",canal:"stage",ecran:"stage",titre:k?"Tu es sur ton téléphone ?":"C'est l'heure du stage",texte:!k&&(ip||!S.hab.some(h=>h.id==="pfe"&&!h.fin&&h.rap&&h.h))&&txPas||choisir(mots.stage,n+k)})}
   const enc=reglesEnCours(S);if(enc&&ecart(enc.d,d)>=6)mets(aHeure(d,"18:00"),{type:"regles",canal:"jour",ecran:"regles",prive:true,titre:"Tes règles sont finies ?",texte:"Si oui, touche ici : les prières reviennent dans ta journée."})}
  if(S.focus?.fin)mets(S.focus.fin,{type:"focus",canal:"stage",ecran:"stage",titre:"25 minutes sans téléphone, bravo !",texte:"Prends 5 minutes de pause : lève-toi, bois un verre d'eau."});
  items.sort((a,b)=>a.t-b.t);
  return{items,faits,eau:{date:auj,bus:voir(S,auj).eau,but:R.eau.but},stage:{actif:R.stage.actif,jours:R.stage.j,plages:R.stage.plages,seuil:R.stage.seuil,pauses:R.stage.pauses,exclues:R.stage.exclues,messages:mots.stage}}}
-if(typeof module!=="undefined")module.exports={iso,dt,plusJ,ecart,prieres,neuf,jour,duJour,cloturer,oublis,aRattraper,cocher,appliquer,kmJour,kmTotal,position,tampons,serie,comprendre,rappels,ROUTE,TRAJETS,TOUR,enRegles,part,joursDurs};
+if(typeof module!=="undefined")module.exports={iso,dt,plusJ,ecart,prieres,neuf,jour,duJour,cloturer,oublis,aRattraper,cocher,appliquer,kmJour,kmTotal,position,tampons,serie,comprendre,rappels,ROUTE,TRAJETS,TOUR,enRegles,part,joursDurs,pfeSuite,pfeCompte,cocherPas,dimancheDe,bilan,proposer};

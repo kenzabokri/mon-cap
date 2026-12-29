@@ -1,5 +1,5 @@
 /* Mémoire commune à l'écran et au gardien (sw.js), et envoi des heures au serveur */
-const SERVEUR="",CLE_PUB="";
+const SERVEUR="https://mon-cap.sol-et-ayla.workers.dev",CLE_PUB="BMNqIW_jXDNXIy5Sk0fi1u6oX_V93sKX0Pqa0fyk8j9gXcExbK_0hUkguQE7HYMsOapJWi5A7KINhK2sgVmDdF4";
 const base=()=>new Promise((ok,non)=>{const r=indexedDB.open("mon-cap",1);r.onupgradeneeded=()=>r.result.createObjectStore("b");r.onsuccess=()=>ok(r.result);r.onerror=()=>non(r.error)});
 /* Lit puis change une valeur, d'un seul coup */
 async function change(cle,f){const d=await base();try{return await new Promise((ok,non)=>{const t=d.transaction("b","readwrite"),s=t.objectStore("b"),q=s.get(cle);let v;q.onsuccess=()=>{v=f(q.result);if(v!==undefined)s.put(v,cle)};t.oncomplete=()=>ok(v);t.onerror=t.onabort=()=>non(t.error)})}finally{d.close()}}
