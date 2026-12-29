@@ -1,6 +1,6 @@
 /* Le gardien : garde l'appli dans le téléphone et montre les rappels. */
-importScripts("base.js?v=e1542a4d");
-const V="mon-cap-e1542a4d",FICHIERS=["./","index.html","manifest.webmanifest","style.css","base.js","pont.js","mots.js","monde.js","coeur.js","app.js","polices/Figtree.woff2","polices/Bricolage.woff2","icones/carnet-192.png","icones/badge.png"];
+importScripts("base.js?v=eca566e6");
+const V="mon-cap-eca566e6",FICHIERS=["./","index.html","manifest.webmanifest","style.css","base.js","pont.js","mots.js","monde.js","coeur.js","app.js","polices/Figtree.woff2","polices/Bricolage.woff2","icones/carnet-192.png","icones/badge.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FICHIERS.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith("mon-cap-")&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(V).then(async c=>(e.request.mode==="navigate"?await c.match("index.html"):await c.match(e.request,{ignoreSearch:true}))||fetch(e.request)))});
@@ -24,7 +24,8 @@ async function sonner1(){
  return n}
 self.addEventListener("push",e=>e.waitUntil((async()=>{
  let essai=false;await change("essai",v=>{if(v&&v>Date.now()){essai=true;return 0}});
- if(essai)return montre("Ça marche !",{body:"Tes rappels arriveront comme ce message, même quand l'appli est fermée.",tag:"essai"});
+ /* Le serveur regroupe ce qui tombe dans les 90 secondes : on montre aussi les vrais rappels tout proches */
+ if(essai){await sonner();return montre("Ça marche !",{body:"Tes rappels arriveront comme ce message, même quand l'appli est fermée.",tag:"essai"})}
  /* Chrome exige un message à chaque réveil : s'il n'y a rien à rappeler, un mot doux */
  if(!await sonner())await montre("Mon Cap",{body:"Tu avances bien. Passe voir ta journée quand tu veux.",tag:"mot",silent:true})})()));
 self.addEventListener("notificationclick",e=>{const o=e.notification.data||{},t=Date.now();e.notification.close();e.waitUntil((async()=>{
