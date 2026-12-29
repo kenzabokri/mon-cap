@@ -1,6 +1,6 @@
 /* Le gardien : garde l'appli dans le téléphone et montre les rappels. */
 importScripts("base.js");
-const V="mon-cap-93cc7925",FICHIERS=["./","index.html","manifest.webmanifest","style.css","base.js","pont.js","mots.js","monde.js","coeur.js","app.js","polices/Figtree.woff2","polices/Bricolage.woff2","icones/icone-192.png","icones/badge.png"];
+const V="mon-cap-9eff7ddd",FICHIERS=["./","index.html","manifest.webmanifest","style.css","base.js","pont.js","mots.js","monde.js","coeur.js","app.js","polices/Figtree.woff2","polices/Bricolage.woff2","icones/icone-192.png","icones/badge.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FICHIERS.map(f=>new Request(f,{cache:"reload"}))))));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith("mon-cap-")&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(V).then(async c=>(e.request.mode==="navigate"?await c.match("index.html"):await c.match(e.request,{ignoreSearch:true}))||fetch(e.request)))});
