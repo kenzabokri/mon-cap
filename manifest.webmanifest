@@ -1,0 +1,105 @@
+{
+ "id": "/mon-cap/",
+ "name": "Mon Cap",
+ "short_name": "Mon Cap",
+ "description": "Ta journée à cocher : tâches, habitudes, prières, eau et humeur, avec des rappels. Chaque chose cochée te fait avancer autour du monde.",
+ "lang": "fr",
+ "dir": "ltr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0B5F70",
+ "theme_color": "#E9F1F4",
+ "categories": [
+  "productivity",
+  "lifestyle"
+ ],
+ "icons": [
+  {
+   "src": "icones/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icones/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icones/masque-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icones/masque-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "icones/ecran-1.png",
+   "sizes": "750x1500",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Ma journée"
+  },
+  {
+   "src": "icones/ecran-2.png",
+   "sizes": "750x1500",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Mon calendrier"
+  },
+  {
+   "src": "icones/ecran-3.png",
+   "sizes": "750x1500",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Mon voyage"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Ajouter une tâche",
+   "url": "./#ajoute",
+   "icons": [
+    {
+     "src": "icones/icone-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  },
+  {
+   "name": "J'ai bu de l'eau",
+   "url": "./#eau",
+   "icons": [
+    {
+     "src": "icones/icone-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  },
+  {
+   "name": "Concentration",
+   "url": "./#stage",
+   "icons": [
+    {
+     "src": "icones/icone-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  }
+ ]
+}
