@@ -1,15 +1,17 @@
 /* Remplace la partie Android quand l'appli est une page installée */
 const installee=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 window.Android=(()=>{
- let journal=[],gard=null,abonne=false,inst=null,tEnvoi=0,nouveau=null;const sw="serviceWorker"in navigator&&location.protocol!=="file:";
+ let journal=[],gard=null,abonne=false,inst=null,tEnvoi=0;const sw="serviceWorker"in navigator&&location.protocol!=="file:";
  const relit=async()=>{journal=await lis1("journal")||[];window.arrive?.()};
  const envoi=tout=>{clearTimeout(tEnvoi);tEnvoi=0;if(gard)envoie(gard).catch(()=>{})};
  const abonner=async()=>{if(!gard||!SERVEUR||!window.PushManager||Notification.permission!=="granted")return;let s=await gard.pushManager.getSubscription();if(!s)s=await gard.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:CLE_PUB});abonne=!!s;await envoie(gard)};
  if(sw){let avait=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(avait)location.reload();avait=true});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(avait)change1();avait=true});
   navigator.serviceWorker.addEventListener("message",e=>{if(e.data?.a==="arrive")relit();if(e.data?.a==="aller")relit().then(()=>window.aller(e.data.ecran||"jour"))});
-  const pret=w=>{nouveau=w;toast("Une nouvelle version est prête.","Ouvrir",()=>w.postMessage("maj"))};
-  addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(async r=>{if(r.waiting&&navigator.serviceWorker.controller)pret(r.waiting);r.addEventListener("updatefound",()=>{const w=r.installing;w?.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)pret(w)})});document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})});
+  /* La nouvelle version s'ouvre toute seule, mais jamais pendant qu'on écrit */
+  const change1=()=>{if(F||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))setTimeout(change1,1000);else setTimeout(()=>location.reload(),500)};
+  addEventListener("load",()=>{const v=document.documentElement.dataset.v,a=localStorage.getItem("mon-cap-v");localStorage.setItem("mon-cap-v",v);if(S?.pret&&a!==v)toast("Mon Cap est à jour.")});
+  addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(async r=>{document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})});
    gard=await navigator.serviceWorker.ready;abonne=!!await gard.pushManager?.getSubscription();await abonner().catch(()=>{});await relit();if(!abonne)redessine()}).catch(()=>{}));
   /* Sans serveur, les rappels marchent au moins tant que l'appli est ouverte */
   setInterval(()=>{if(!abonne&&window.Notification?.permission==="granted")gard?.active?.postMessage("sonne")},20000)}

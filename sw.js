@@ -1,14 +1,14 @@
 /* Le gardien : garde l'appli dans le téléphone et montre les rappels. */
 importScripts("base.js");
-const V="mon-cap-9eff7ddd",FICHIERS=["./","index.html","manifest.webmanifest","style.css","base.js","pont.js","mots.js","monde.js","coeur.js","app.js","polices/Figtree.woff2","polices/Bricolage.woff2","icones/icone-192.png","icones/badge.png"];
-self.addEventListener("install",e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FICHIERS.map(f=>new Request(f,{cache:"reload"}))))));
+const V="mon-cap-7bdc3d60",FICHIERS=["./","index.html","manifest.webmanifest","style.css","base.js","pont.js","mots.js","monde.js","coeur.js","app.js","polices/Figtree.woff2","polices/Bricolage.woff2","icones/carnet-192.png","icones/badge.png"];
+self.addEventListener("install",e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FICHIERS.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith("mon-cap-")&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.open(V).then(async c=>(e.request.mode==="navigate"?await c.match("index.html"):await c.match(e.request,{ignoreSearch:true}))||fetch(e.request)))});
 self.addEventListener("message",e=>{if(e.data==="maj")self.skipWaiting();if(e.data==="sonne")e.waitUntil(sonner())});
 self.addEventListener("sync",e=>{if(e.tag==="envoi")e.waitUntil(envoie(self.registration,true).then(ok=>{if(!ok)throw Error("plus tard")}))});
 self.addEventListener("pushsubscriptionchange",e=>e.waitUntil(self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:CLE_PUB}).then(()=>envoie(self.registration,true))));
 
-const RETARD=90*60e3,montre=(titre,o)=>self.registration.showNotification(titre,{icon:"icones/icone-192.png",badge:"icones/badge.png",lang:"fr",...o});
+const RETARD=90*60e3,montre=(titre,o)=>self.registration.showNotification(titre,{icon:"icones/carnet-192.png",badge:"icones/badge.png",lang:"fr",...o});
 let file=Promise.resolve();const sonner=()=>file=file.then(sonner1,sonner1);
 async function sonner1(){
  const t=Date.now(),lim=t+MARGE,plan=await lis1("plan")||{},journal=await lis1("journal")||[],tard=await lis1("tard")||[],faits=new Set([...(plan.faits||[]),...journal.filter(x=>x.a==="fait").map(x=>x.ref)]);let depuis=0;
